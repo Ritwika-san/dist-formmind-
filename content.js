@@ -109,10 +109,30 @@ var FormMindContent = (() => {
     document.body.appendChild(tooltipEl);
     return tooltipEl;
   }
+  function isContextValid() {
+    try {
+      return !!chrome.runtime?.id;
+    } catch {
+      return false;
+    }
+  }
+  function cleanupListeners() {
+    document.removeEventListener("focusin", handleFieldFocus);
+    document.removeEventListener("mouseover", handleFieldHover);
+    document.removeEventListener("click", handleDocClick);
+    if (tooltipEl) {
+      tooltipEl.remove();
+      tooltipEl = null;
+    }
+  }
   async function getFieldAnswer(selector) {
-    const result = await chrome.storage.local.get(["currentTabAnswers"]);
-    const answers = result.currentTabAnswers || {};
-    return answers[selector] || null;
+    try {
+      const result = await chrome.storage.local.get(["currentTabAnswers"]);
+      const answers = result.currentTabAnswers || {};
+      return answers[selector] || null;
+    } catch {
+      return null;
+    }
   }
   async function showTooltipForField(field, selector) {
     const answer = await getFieldAnswer(selector);
@@ -172,6 +192,10 @@ var FormMindContent = (() => {
   }
   var lastHoveredSelector = "";
   async function handleFieldHover(e) {
+    if (!isContextValid()) {
+      cleanupListeners();
+      return;
+    }
     const target = e.target;
     if (!target.matches("input, select, textarea")) return;
     const field = target;
@@ -182,19 +206,24 @@ var FormMindContent = (() => {
     await showTooltipForField(field, selector);
   }
   async function handleFieldFocus(e) {
+    if (!isContextValid()) {
+      cleanupListeners();
+      return;
+    }
     const target = e.target;
     if (!target.matches("input, select, textarea")) return;
     const field = target;
     const selector = generateSelector(field);
     await showTooltipForField(field, selector);
   }
-  document.addEventListener("click", (e) => {
+  function handleDocClick(e) {
     const tooltip = document.getElementById("formmind-tooltip");
     if (tooltip && !tooltip.contains(e.target)) {
       tooltip.style.display = "none";
       lastHoveredSelector = "";
     }
-  });
+  }
+  document.addEventListener("click", handleDocClick);
   async function init() {
     await new Promise((resolve) => {
       if (document.readyState === "complete") resolve(void 0);
