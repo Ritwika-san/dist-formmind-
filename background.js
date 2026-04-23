@@ -152,14 +152,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const tabId = sender.tab?.id;
     checkUrlSafety(url).then((safe) => {
       if (tabId === void 0) return;
-      if (safe) {
-        chrome.action.setBadgeText({ text: "\u2713", tabId });
-        chrome.action.setBadgeBackgroundColor({ color: "#3B82F6", tabId });
-      } else {
-        chrome.action.setBadgeText({ text: "!", tabId });
-        chrome.action.setBadgeBackgroundColor({ color: "#EF4444", tabId });
-      }
-    }).catch(console.error);
+       try {
+        if (safe) {
+         chrome.action.setBadgeText({ text: "\u2713", tabId });
+         chrome.action.setBadgeBackgroundColor({ color: "#3B82F6", tabId });
+          } else {
+         chrome.action.setBadgeText({ text: "!", tabId });
+         chrome.action.setBadgeBackgroundColor({ color: "#EF4444", tabId });
+         }
+       } catch(e) {}
+}).catch(() => {});
     return false;
   }
   if (message.type === "GENERATE_MCQ") {
